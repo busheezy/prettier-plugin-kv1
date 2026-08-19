@@ -1,7 +1,15 @@
 {
   "name": "prettier-plugin-kv3",
-  "version": "0.1.1",
+  "version": "1.0.0",
   "description": "A Prettier plugin for Valve KeyValues3 files",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/busheezy/prettier-plugin-kv3.git"
+  },
+  "homepage": "https://github.com/busheezy/prettier-plugin-kv3#readme",
+  "bugs": {
+    "url": "https://github.com/busheezy/prettier-plugin-kv3/issues"
+  },
   "type": "module",
   "exports": {
     "types": "./dist/index.d.ts",
@@ -12,11 +20,16 @@
   "files": [
     "dist",
     "README.md",
+    "RELEASING.md",
     "LICENSE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepack": "npm run build"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   },
   "keywords": [
     "prettier",
@@ -36,5 +49,6 @@
   "engines": {
     "node": ">=18"
   },
+  "packageManager": "pnpm@11.21.0",
   "license": "MIT"
 }

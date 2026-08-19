@@ -63,6 +63,10 @@ Compile the plugin with:
 pnpm build
 ```
 
+Package releases can be published automatically from GitHub tags using npm
+Trusted Publishing. See [RELEASING.md](./RELEASING.md) for the initial setup and
+release workflow.
+
 The plugin respects Prettier's `printWidth`, `tabWidth`, and `useTabs` options.
 
 ## API
