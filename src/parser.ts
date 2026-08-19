@@ -1,24 +1,16 @@
 import type {
-  ArrayItemNode,
-  ArrayMemberNode,
-  ArrayNode,
   CommentNode,
   DocumentNode,
   EntryNode,
-  HeaderNode,
-  LiteralNode,
-  ObjectMemberNode,
   ObjectNode,
+  ScalarNode,
   SequenceNode,
-  StringNode,
-  TrailingCommentNode,
-  TypedValueNode,
   ValueNode,
 } from "./ast.js";
 
-type Punctuation = "{" | "}" | "[" | "]" | "=" | "," | ":";
+type Punctuation = "{" | "}";
 
-type TokenType = Punctuation | "bare" | "comment" | "eof" | "header" | "string";
+type TokenType = Punctuation | "bare" | "comment" | "eof" | "string";
 
 interface Token {
   type: TokenType;
@@ -26,8 +18,6 @@ interface Token {
   start: number;
   end: number;
   line: number;
-  endLine: number;
-  multiline: boolean;
 }
 
 interface SyntaxErrorLocation {
@@ -37,9 +27,9 @@ interface SyntaxErrorLocation {
   };
 }
 
-const punctuation = new Set<Punctuation>(["{", "}", "[", "]", "=", ",", ":"]);
+const punctuation = new Set<Punctuation>(["{", "}"]);
 
-class Kv3SyntaxError extends SyntaxError {
+class Kv1SyntaxError extends SyntaxError {
   loc: SyntaxErrorLocation;
 
   constructor(message: string, source: string, offset: number) {
@@ -51,7 +41,7 @@ class Kv3SyntaxError extends SyntaxError {
 
     super(`${message} (${line}:${column})`);
 
-    this.name = "Kv3SyntaxError";
+    this.name = "Kv1SyntaxError";
     this.loc = {
       start: {
         line,
@@ -98,20 +88,12 @@ class Lexer {
       return this.token("eof", "", start, start, line);
     }
 
-    if (this.source.startsWith("<!--", start)) {
-      return this.readHeader(start, line);
-    }
-
     if (this.source.startsWith("//", start)) {
       return this.readLineComment(start, line);
     }
 
     if (this.source.startsWith("/*", start)) {
       return this.readBlockComment(start, line);
-    }
-
-    if (this.source.startsWith('"""', start)) {
-      return this.readMultilineString(start, line);
     }
 
     const character = this.source[start] ?? "";
@@ -141,22 +123,6 @@ class Lexer {
     }
   }
 
-  private readHeader(start: number, line: number): Token {
-    const endMarker = this.source.indexOf("-->", start + 4);
-
-    if (endMarker === -1) {
-      throw new Kv3SyntaxError("Unterminated KV3 header", this.source, start);
-    }
-
-    const end = endMarker + 3;
-
-    this.advanceRange(end);
-
-    const raw = this.source.slice(start, end);
-
-    return this.token("header", raw, start, end, line);
-  }
-
   private readLineComment(start: number, line: number): Token {
     while (this.offset < this.source.length) {
       const character = this.source[this.offset] ?? "";
@@ -177,7 +143,7 @@ class Lexer {
     const endMarker = this.source.indexOf("*/", start + 2);
 
     if (endMarker === -1) {
-      throw new Kv3SyntaxError("Unterminated block comment", this.source, start);
+      throw new Kv1SyntaxError("Unterminated block comment", this.source, start);
     }
 
     const end = endMarker + 2;
@@ -187,22 +153,6 @@ class Lexer {
     const raw = this.source.slice(start, end);
 
     return this.token("comment", raw, start, end, line);
-  }
-
-  private readMultilineString(start: number, line: number): Token {
-    const endMarker = this.source.indexOf('"""', start + 3);
-
-    if (endMarker === -1) {
-      throw new Kv3SyntaxError("Unterminated multiline string", this.source, start);
-    }
-
-    const end = endMarker + 3;
-
-    this.advanceRange(end);
-
-    const raw = this.source.slice(start, end);
-
-    return this.token("string", raw, start, end, line, true);
   }
 
   private readString(start: number, line: number): Token {
@@ -218,23 +168,19 @@ class Lexer {
 
         const raw = this.source.slice(start, this.offset);
 
-        return this.token("string", raw, start, this.offset, line, false);
+        return this.token("string", raw, start, this.offset, line);
       }
 
-      if (!escaped && (character === "\n" || character === "\r")) {
-        throw new Kv3SyntaxError("Unterminated string", this.source, start);
+      if (character === "\n" || character === "\r") {
+        throw new Kv1SyntaxError("Unterminated string", this.source, start);
       }
 
-      if (!escaped && character === "\\") {
-        escaped = true;
-      } else {
-        escaped = false;
-      }
+      escaped = !escaped && character === "\\";
 
       this.offset += 1;
     }
 
-    throw new Kv3SyntaxError("Unterminated string", this.source, start);
+    throw new Kv1SyntaxError("Unterminated string", this.source, start);
   }
 
   private readBareToken(start: number, line: number): Token {
@@ -245,7 +191,11 @@ class Lexer {
         break;
       }
 
-      if (this.source.startsWith("//", this.offset) || this.source.startsWith("/*", this.offset)) {
+      if (this.source.startsWith("//", this.offset)) {
+        break;
+      }
+
+      if (this.source.startsWith("/*", this.offset)) {
         break;
       }
 
@@ -253,8 +203,10 @@ class Lexer {
     }
 
     if (this.offset === start) {
-      throw new Kv3SyntaxError(
-        `Unexpected character ${JSON.stringify(this.source[start])}`,
+      const character = this.source[start];
+
+      throw new Kv1SyntaxError(
+        `Unexpected character ${JSON.stringify(character)}`,
         this.source,
         start,
       );
@@ -267,7 +219,9 @@ class Lexer {
 
   private advanceRange(end: number): void {
     while (this.offset < end) {
-      this.advance(this.source[this.offset] ?? "");
+      const character = this.source[this.offset] ?? "";
+
+      this.advance(character);
     }
   }
 
@@ -279,22 +233,13 @@ class Lexer {
     this.offset += 1;
   }
 
-  private token(
-    type: TokenType,
-    raw: string,
-    start: number,
-    end: number,
-    line: number,
-    multiline = false,
-  ): Token {
+  private token(type: TokenType, raw: string, start: number, end: number, line: number): Token {
     return {
       type,
       raw,
       start,
       end,
       line,
-      endLine: this.line,
-      multiline,
     };
   }
 }
@@ -310,102 +255,89 @@ class Parser {
   }
 
   parseDocument(): DocumentNode {
-    const start = 0;
-    let header: HeaderNode | null = null;
-
-    if (this.lexer.peek().type === "header") {
-      header = this.nodeFromToken("Header", this.lexer.next());
-    }
-
-    const leading = this.parseComments();
-    const value = this.parseValue();
-    const trailing = this.parseComments();
-    const token = this.lexer.peek();
-
-    if (token.type !== "eof") {
-      this.unexpected(token, "end of file");
-    }
+    const members = this.parseSequence("eof", 0);
 
     return {
       type: "Document",
-      header,
-      leading,
-      value,
-      trailing,
-      start,
+      members,
+      start: 0,
       end: this.source.length,
     };
   }
 
-  private parseValue(): ValueNode {
-    const token = this.lexer.peek();
+  private parseSequence(endType: "}" | "eof", containerStart: number): SequenceNode[] {
+    const members: SequenceNode[] = [];
 
-    if (token.type === "{") {
-      return this.parseObject();
-    }
-
-    if (token.type === "[") {
-      return this.parseArray();
-    }
-
-    if (token.type !== "bare" && token.type !== "string") {
-      this.unexpected(token, "a value");
-    }
-
-    const first = this.lexer.next();
-
-    if (first.type === "bare" && this.lexer.peek().type === ":") {
-      this.lexer.next();
-
-      const value = this.parseValue();
-
-      const typedValue: TypedValueNode = {
-        type: "TypedValue",
-        annotation: first.raw,
-        value,
-        start: first.start,
-        end: value.end,
-      };
-
-      return typedValue;
-    }
-
-    const scalar: StringNode | LiteralNode = {
-      type: first.type === "string" ? "String" : "Literal",
-      raw: first.raw,
-      multiline: first.multiline,
-      start: first.start,
-      end: first.end,
-    };
-
-    return scalar;
-  }
-
-  private parseObject(): ObjectNode {
-    const open = this.expect("{");
-    const members: ObjectMemberNode[] = [];
-
-    while (this.lexer.peek().type !== "}") {
+    while (this.lexer.peek().type !== endType) {
       const token = this.lexer.peek();
 
       if (token.type === "eof") {
-        this.unexpected(token, "}");
+        this.unexpected(token, endType);
+      }
+
+      if (token.type === "}") {
+        this.unexpected(token, "a key");
       }
 
       if (token.type === "comment") {
-        this.pushSequenceNode(members, this.parseComment(), open.end);
+        const comment = this.parseComment();
+
+        this.pushSequenceNode(members, comment, containerStart);
 
         continue;
       }
 
-      this.pushSequenceNode(members, this.parseEntry(), open.end);
-      const member = members.at(-1);
+      const entry = this.parseEntry();
 
-      if (member?.type === "Entry") {
-        this.attachSameLineComments(member);
-      }
+      this.pushSequenceNode(members, entry, containerStart);
+      this.attachSameLineComments(entry);
     }
 
+    return members;
+  }
+
+  private parseEntry(): EntryNode {
+    const key = this.parseScalar("a key");
+    const value = this.parseValue();
+    let condition: string | null = null;
+    let end = value.end;
+    const token = this.lexer.peek();
+    const valueEndLine = this.lineAt(value.end);
+
+    if (
+      token.type === "bare" &&
+      token.line === valueEndLine &&
+      token.raw.startsWith("[") &&
+      token.raw.endsWith("]")
+    ) {
+      const conditionToken = this.lexer.next();
+
+      condition = conditionToken.raw;
+      end = conditionToken.end;
+    }
+
+    return {
+      type: "Entry",
+      key,
+      value,
+      condition,
+      trailingComments: [],
+      start: key.start,
+      end,
+    };
+  }
+
+  private parseValue(): ValueNode {
+    if (this.lexer.peek().type === "{") {
+      return this.parseObject();
+    }
+
+    return this.parseScalar("a value or {");
+  }
+
+  private parseObject(): ObjectNode {
+    const open = this.expect("{");
+    const members = this.parseSequence("}", open.end);
     const close = this.expect("}");
 
     return {
@@ -416,85 +348,19 @@ class Parser {
     };
   }
 
-  private parseEntry(): EntryNode {
-    const key = this.lexer.next();
+  private parseScalar(expected: string): ScalarNode {
+    const token = this.lexer.next();
 
-    if (key.type !== "bare" && key.type !== "string") {
-      this.unexpected(key, "an object key");
+    if (token.type !== "bare" && token.type !== "string") {
+      this.unexpected(token, expected);
     }
-
-    this.expect("=");
-
-    const value = this.parseValue();
 
     return {
-      type: "Entry",
-      key: key.raw,
-      value,
-      trailingComments: [],
-      start: key.start,
-      end: value.end,
+      type: "Scalar",
+      raw: token.raw,
+      start: token.start,
+      end: token.end,
     };
-  }
-
-  private parseArray(): ArrayNode {
-    const open = this.expect("[");
-    const items: ArrayMemberNode[] = [];
-    let trailingComma = false;
-
-    while (this.lexer.peek().type !== "]") {
-      const token = this.lexer.peek();
-
-      if (token.type === "eof") {
-        this.unexpected(token, "]");
-      }
-
-      if (token.type === "comment") {
-        this.pushSequenceNode(items, this.parseComment(), open.end);
-
-        continue;
-      }
-
-      const value = this.parseValue();
-      const item: ArrayItemNode = {
-        type: "ArrayItem",
-        value,
-        trailingComments: [],
-        start: value.start,
-        end: value.end,
-      };
-
-      this.pushSequenceNode(items, item, open.end);
-
-      if (this.lexer.peek().type === ",") {
-        this.lexer.next();
-        trailingComma = this.lexer.peek().type === "]";
-      } else if (this.lexer.peek().type !== "]") {
-        this.unexpected(this.lexer.peek(), "a comma or ]");
-      }
-
-      this.attachSameLineComments(item);
-    }
-
-    const close = this.expect("]");
-
-    return {
-      type: "Array",
-      items,
-      trailingComma,
-      start: open.start,
-      end: close.end,
-    };
-  }
-
-  private parseComments(): CommentNode[] {
-    const comments: CommentNode[] = [];
-
-    while (this.lexer.peek().type === "comment") {
-      comments.push(this.parseComment());
-    }
-
-    return comments;
   }
 
   private parseComment(): CommentNode {
@@ -508,7 +374,7 @@ class Parser {
     };
   }
 
-  private attachSameLineComments(node: TrailingCommentNode): void {
+  private attachSameLineComments(node: EntryNode): void {
     while (this.lexer.peek().type === "comment") {
       const comment = this.lexer.peek();
       const endLine = this.lineAt(node.end);
@@ -517,14 +383,16 @@ class Parser {
         break;
       }
 
-      node.trailingComments.push(this.parseComment());
-      node.end = comment.end;
+      const parsedComment = this.parseComment();
+
+      node.trailingComments.push(parsedComment);
+      node.end = parsedComment.end;
     }
   }
 
-  private pushSequenceNode<TNode extends SequenceNode>(
-    nodes: TNode[],
-    node: TNode,
+  private pushSequenceNode(
+    nodes: SequenceNode[],
+    node: SequenceNode,
     containerStart: number,
   ): void {
     const finalNode = nodes.at(-1);
@@ -539,7 +407,7 @@ class Parser {
   private lineAt(offset: number): number {
     const before = this.source.slice(0, offset);
 
-    return before.split("\n").length;
+    return before.split(/\r\n|\n|\r/u).length;
   }
 
   private expect(type: TokenType): Token {
@@ -555,20 +423,11 @@ class Parser {
   private unexpected(token: Token, expected: string): never {
     const found = token.type === "eof" ? "end of file" : token.raw;
 
-    throw new Kv3SyntaxError(
+    throw new Kv1SyntaxError(
       `Expected ${expected}, but found ${JSON.stringify(found)}`,
       this.source,
       token.start,
     );
-  }
-
-  private nodeFromToken(type: "Header", token: Token): HeaderNode {
-    return {
-      type,
-      raw: token.raw,
-      start: token.start,
-      end: token.end,
-    };
   }
 }
 

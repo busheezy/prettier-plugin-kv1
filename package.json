@@ -1,23 +1,24 @@
 {
-  "name": "prettier-plugin-kv3",
-  "version": "1.1.0",
-  "description": "A Prettier plugin for Valve KeyValues3 files",
+  "name": "prettier-plugin-kv1",
+  "version": "0.1.0",
+  "description": "A Prettier plugin for Valve KeyValues1 files",
   "keywords": [
-    "keyvalues3",
-    "kv3",
+    "keyvalues",
+    "keyvalues1",
+    "kv1",
     "plugin",
     "prettier",
-    "source2",
+    "source",
     "valve"
   ],
-  "homepage": "https://github.com/busheezy/prettier-plugin-kv3#readme",
+  "homepage": "https://github.com/busheezy/prettier-plugin-kv1#readme",
   "bugs": {
-    "url": "https://github.com/busheezy/prettier-plugin-kv3/issues"
+    "url": "https://github.com/busheezy/prettier-plugin-kv1/issues"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/busheezy/prettier-plugin-kv3.git"
+    "url": "https://github.com/busheezy/prettier-plugin-kv1.git"
   },
   "files": [
     "dist",

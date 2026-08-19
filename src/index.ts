@@ -2,22 +2,22 @@ import { parse } from "./parser.js";
 import { print } from "./printer.js";
 import type { Plugin } from "prettier";
 
-import type { AnyKv3Node } from "./ast.js";
+import type { AnyKv1Node } from "./ast.js";
 
-export const languages: NonNullable<Plugin<AnyKv3Node>["languages"]> = [
+export const languages: NonNullable<Plugin<AnyKv1Node>["languages"]> = [
   {
-    name: "Valve KeyValues3",
-    aliases: ["kv3", "keyvalues3"],
-    extensions: [".kv3", ".vsndevts"],
-    parsers: ["kv3"],
-    vscodeLanguageIds: ["kv3"],
+    name: "Valve KeyValues1",
+    aliases: ["kv1", "keyvalues", "keyvalues1"],
+    extensions: [".gi", ".kv", ".res", ".vdf", ".vmf", ".vmt"],
+    parsers: ["kv1"],
+    vscodeLanguageIds: ["vdf"],
   },
 ];
 
-export const parsers: NonNullable<Plugin<AnyKv3Node>["parsers"]> = {
-  kv3: {
+export const parsers: NonNullable<Plugin<AnyKv1Node>["parsers"]> = {
+  kv1: {
     parse,
-    astFormat: "kv3-ast",
+    astFormat: "kv1-ast",
     locStart(node) {
       return node.start;
     },
@@ -27,26 +27,17 @@ export const parsers: NonNullable<Plugin<AnyKv3Node>["parsers"]> = {
   },
 };
 
-export const printers: NonNullable<Plugin<AnyKv3Node>["printers"]> = {
-  "kv3-ast": {
+export const printers: NonNullable<Plugin<AnyKv1Node>["printers"]> = {
+  "kv1-ast": {
     print,
     getVisitorKeys(node) {
       switch (node.type) {
         case "Document":
-          return ["header", "leading", "value", "trailing"];
-
         case "Object":
           return ["members"];
 
         case "Entry":
-        case "ArrayItem":
-          return ["value", "trailingComments"];
-
-        case "Array":
-          return ["items"];
-
-        case "TypedValue":
-          return ["value"];
+          return ["key", "value", "trailingComments"];
 
         default:
           return [];
@@ -55,12 +46,12 @@ export const printers: NonNullable<Plugin<AnyKv3Node>["printers"]> = {
   },
 };
 
-export const defaultOptions: NonNullable<Plugin<AnyKv3Node>["defaultOptions"]> = {
+export const defaultOptions: NonNullable<Plugin<AnyKv1Node>["defaultOptions"]> = {
   tabWidth: 4,
   useTabs: true,
 };
 
-const plugin: Plugin<AnyKv3Node> = {
+const plugin: Plugin<AnyKv1Node> = {
   languages,
   parsers,
   printers,

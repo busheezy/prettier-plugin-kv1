@@ -18,12 +18,12 @@ workflow uses short-lived OIDC credentials, so the repository does not need an
 Check whether the unscoped package name is available:
 
 ```sh
-npm view prettier-plugin-kv3
+npm view prettier-plugin-kv1
 ```
 
 An npm `E404` response means the name is currently unclaimed. If it belongs to
 someone else, change `name` in `package.json` to a scope you control, such as
-`@your-npm-name/prettier-plugin-kv3`.
+`@your-npm-name/prettier-plugin-kv1`.
 
 ### 2. Add the GitHub repository metadata
 
@@ -31,7 +31,7 @@ The package is configured for this exact, case-sensitive GitHub location:
 
 ```sh
 npm pkg set repository.type=git
-npm pkg set repository.url=https://github.com/busheezy/prettier-plugin-kv3.git
+npm pkg set repository.url=https://github.com/busheezy/prettier-plugin-kv1.git
 ```
 
 This metadata is already present in `package.json`. npm uses the repository URL
@@ -48,7 +48,7 @@ npm pack --dry-run
 
 The package preview should contain `dist`, `README.md`, `RELEASING.md`,
 `LICENSE`, and `package.json`. It should not contain `src`, `node_modules`, or
-the example sound-event files.
+the example KeyValues files.
 
 ### 4. Publish the first version manually
 
@@ -74,7 +74,7 @@ Open the package on npmjs.com, then go to:
 Enter:
 
 - **Organization or user:** `busheezy`
-- **Repository:** `prettier-plugin-kv3`
+- **Repository:** `prettier-plugin-kv1`
 - **Workflow filename:** `publish.yml`
 - **Environment name:** leave blank
 - **Allowed action:** `npm publish`
@@ -122,7 +122,7 @@ Monitor the run under the repository's **Actions** tab. Once it succeeds,
 confirm the release:
 
 ```sh
-npm view prettier-plugin-kv3 version
+npm view prettier-plugin-kv1 version
 ```
 
 Use the scoped package name in that command if the package was renamed.
