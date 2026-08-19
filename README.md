@@ -28,7 +28,7 @@ For an ESM configuration file, the plugin also provides a default export:
 import prettierPluginKv3 from "prettier-plugin-kv3";
 
 export default {
-    plugins: [prettierPluginKv3],
+  plugins: [prettierPluginKv3],
 };
 ```
 
@@ -76,7 +76,7 @@ import * as prettier from "prettier";
 import kv3Plugin from "prettier-plugin-kv3";
 
 const formatted = await prettier.format(source, {
-    parser: "kv3",
-    plugins: [kv3Plugin],
+  parser: "kv3",
+  plugins: [kv3Plugin],
 });
 ```
